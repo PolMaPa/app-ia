@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# App IA · Gestor de tasques isomòrfic
 
-## Getting Started
+Aplicació de tasques multiusuari feta amb **Next.js (App Router) + TypeScript + Tailwind**, amb **Firebase** (login amb Google + Cloud Firestore) i desplegada a **Vercel**. Creada amb un agent d'IA seguint `AGENTS.md` i la skill `.opencode/skills/revisio-git`.
 
-First, run the development server:
+## Per què és isomòrfica
+
+- El mateix codi React (TypeScript) s'executa al **servidor** i al **navegador**.
+- `src/app/page.tsx` és un *Server Component*: Next.js genera l'HTML al servidor (SSR) i el navegador el mostra de seguida.
+- `src/components/TodoApp.tsx` és un *Client Component* (`'use client'`): arriba renderitzat i el navegador l'**hidrata** per fer-lo interactiu (login, afegir, marcar i esborrar tasques en temps real).
+
+## Estructura
+
+| Carpeta | Contingut |
+|---|---|
+| `src/lib/firebase/` | Inicialització singleton de Firebase |
+| `src/services/` | Accés a Firestore (Repository Pattern) + tests |
+| `src/context/` | `AuthContext` / `useAuth` |
+| `src/types/` | `Task`, `UserProfile` |
+| `src/components/` | `TodoApp`, `TaskForm`, `TaskList` |
+| `firestore.rules` | Cada usuari només veu les seves tasques |
+
+## 1. Configurar Firebase
+
+1. Ves a <https://console.firebase.google.com> → **Afegir projecte** (pots desactivar Google Analytics).
+2. **Authentication** → *Començar* → *Sign-in method* → activa **Google** i desa.
+3. **Firestore Database** → *Crear base de dades* → mode producció → tria una ubicació (p. ex. `europe-west`).
+4. **Firestore → Regles**: enganxa el contingut de `firestore.rules` i *Publica*.
+5. **Configuració del projecte** (engranatge) → *Les teves aplicacions* → icona web `</>` → registra l'app. Copia els valors de `firebaseConfig`.
+
+## 2. Executar en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # i omple els valors de firebaseConfig
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Valor de `firebaseConfig` |
+|---|---|
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | `apiKey` |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `projectId` |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | `appId` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 3. Desplegar a Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Puja el repositori a GitHub.
+2. A <https://vercel.com> → *Add New → Project* → importa el repositori (detecta Next.js sol).
+3. A *Environment Variables* afegeix les 6 variables `NEXT_PUBLIC_FIREBASE_*` → *Deploy*.
+4. Copia el domini que et dona Vercel (p. ex. `app-ia-xxxx.vercel.app`) i afegeix-lo a Firebase: **Authentication → Settings → Authorized domains → Add domain**. Si no, el login dona l'error `auth/unauthorized-domain`.
 
-## Learn More
+Cada `git push` a `main` torna a desplegar automàticament (CI/CD).
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Ordre | Què fa |
+|---|---|
+| `npm run dev` | Servidor de desenvolupament |
+| `npm test` | Tests unitaris del servei (Vitest) |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Comprovació de tipus (després d'un `npm run build` o `npm run dev`) |
+| `npm run build` | Build de producció |
